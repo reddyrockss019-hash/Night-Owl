@@ -1,0 +1,16 @@
+{
+ "name": "night-owl",
+ "version": "0.5.1",
+ "private": true,
+ "engines": {
+  "node": ">=18"
+ },
+ "scripts": {
+  "start": "node nightowl-core.js",
+  "admin": "node tools/gen-admin.js"
+ },
+ "dependencies": {
+  "nodemailer": "^6.9.0",
+  "pg": "^8.11.0"
+ }
+}

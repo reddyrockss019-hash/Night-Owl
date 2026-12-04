@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NightOwl Blueprint: Volunteer, Admin and Security</title>
+<style>
+:root{--bg:#FFFFFF;--pn:#FFFFFF;--pn2:#F4F0E6;--ln:#BFAF8E;--tx:#000000;--mu:#4A3F2A;--lamp:#4A3F2A;--ok:#4A3F2A;--onacc:#FFFFFF;--sos:#D92D20}
+@media(prefers-color-scheme:dark){:root{--bg:#000000;--pn:#0D0B07;--pn2:#1A160E;--ln:#4A3F2A;--tx:#FFFFFF;--mu:#BFAF8E;--lamp:#C2B280;--ok:#C2B280;--onacc:#000000}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,Segoe UI,sans-serif}
+.w{max-width:1100px;margin:0 auto;padding:20px 16px 70px}
+h1,h2,h3,h4{font-family:Palatino Linotype,Georgia,serif;font-weight:600;margin:0 0 .4em}
+h1{font-size:1.7rem}h2{font-size:1.3rem;margin-top:34px;border-bottom:1px solid var(--ln);padding-bottom:6px}h4{font-size:.95rem}
+.mu{color:var(--mu)}table{width:100%;border-collapse:collapse;font-size:.88rem;margin:10px 0}
+td,th{border-top:1px solid var(--ln);padding:8px;text-align:left;vertical-align:top}th{color:var(--mu);font-weight:500}
+.ok{color:var(--ok)}.bad{color:#4A3F2A;text-decoration:underline}.am{color:var(--lamp)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 14px}
+.flow span{background:var(--pn2);border:1px solid var(--ln);border-radius:8px;padding:6px 10px;font-size:.85rem}
+.flow i{color:var(--lamp);font-style:normal}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.ph{background:var(--pn);border:1px solid var(--ln);border-radius:22px;padding:12px}
+.ph h4{text-align:center;color:var(--lamp);margin-bottom:8px}
+.sc{background:var(--bg);border:1px dashed var(--ln);border-radius:14px;padding:12px;min-height:260px;display:flex;flex-direction:column;gap:8px;font-size:.82rem}
+.sc .b{background:var(--lamp);color:var(--onacc);border-radius:8px;padding:9px;text-align:center;font-weight:600}
+.sc .g{border:1px solid var(--ln);border-radius:8px;padding:7px;text-align:center}
+.sc .r{border:1px solid var(--lamp);color:var(--lamp);border-radius:8px;padding:7px;text-align:center}.sc .sos{background:var(--sos);color:#fff;font-weight:700;border-radius:8px;padding:9px;text-align:center}
+.sc .m{color:var(--mu)}.sc .t{font-weight:600;font-size:.95rem}.sc .big{padding:22px 8px;font-size:1.05rem}
+.sc .row{display:flex;gap:6px}.sc .row>div{flex:1}
+.radar{width:150px;height:150px;border-radius:50%;margin:4px auto;border:1px solid var(--ok);position:relative;background:radial-gradient(circle,transparent 30%,#BFAF8E22 31%,transparent 32%,transparent 60%,#BFAF8E22 61%,transparent 62%)}
+.radar:after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--lamp)}
+.radar b{position:absolute;width:26px;height:26px;border-radius:50%;background:#BFAF8E55;border:1px solid var(--ok)}
+.sc .ad{border:1px dashed var(--mu);color:var(--mu);border-radius:8px;padding:10px;text-align:center;font-size:.75rem}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+</style></head><body><div class="w">
+<h1>NightOwl: volunteer, admin and security blueprint</h1>
+<p class="mu"><b>Colour rule:</b> the Timeless Elegance palette (#BFAF8E, #4A3F2A, #C2B280, #FFFFFF, #000000) with an automatic dark mode for night use. Sand tones are for fills and borders, never for small text. Red is used only for SOS and emergency call buttons, so it always means danger.</p>
+<p class="mu">Final review and wireframes for sign-off before the build. Scope: students only, multi-university, discreet 2 A.M. help.</p>
+
+<h2>1. Final review of your requirements</h2>
+<table><tr><th>Your requirement</th><th>Verdict</th><th>What to change</th></tr>
+<tr><td>Volunteer radar using location</td><td class="am">Good, with limits</td><td>Never show a volunteer's exact dot to a student. Student sees only "3 helpers nearby" in distance bands. Volunteer sees a blurred zone, and the exact meeting point (a public landmark) only after accepting. Location is shared only while on duty or while a request is open. GPS fuzzed to a zone, manual zone pick as fallback.</td></tr>
+<tr><td>Volunteer sign-up with university ID</td><td class="am">Good, but OCR alone is easy to fake</td><td>Ground truth = the university's master roster (registration number, name, status) plus sign-in with the university email. OCR and template matching of the ID card are a second check. Add a live selfie matched to the card photo, and manual admin review for anything uncertain.</td></tr>
+<tr><td>Per-university ID templates, no collision</td><td class="ok">Correct</td><td>Multi-tenant design: every record carries a university ID, and one university's students, volunteers, admins, radar and store are invisible to another. Each university supplies its card template, roster, emergency numbers and rewards.</td></tr>
+<tr><td>Negative feedback auto-holds the volunteer</td><td class="am">Right idea, abuse risk</td><td>Safety-tagged reports (harassment, asked for personal details, felt unsafe) hold instantly and hide the volunteer from the radar. Plain low stars only lower the score, and a hold needs repeat reports from different students. Admin decides; the volunteer can appeal. Never reveal the reporter's identity.</td></tr>
+<tr><td>Admin unblocks or blocks</td><td class="ok">Good</td><td>Admin sees evidence and a timeline, and picks unblock, warn or permanent block. All admin actions are logged.</td></tr>
+<tr><td>Points, rewards and an in-app store</td><td class="am">Good, will be gamed</td><td>Points only after the student confirms the help. Daily caps, no repeat pairs, anomaly checks, and no points for emergencies. The ledger is append-only. Rewards are sponsored and managed by the university admin.</td></tr>
+<tr><td>Volunteers never see personal data</td><td class="ok">Essential</td><td>Anonymous handles ("Helper 7F3"). Chat only, no attachments. Phone numbers, emails and links are auto-masked, with a warning. Voice later through in-app calling with no real numbers.</td></tr>
+<tr><td>Admin sees all data</td><td class="bad">Too broad</td><td>Admin sees all account, verification and report data for their own university only. Chat content opens only when it is reported. Every view is audit-logged. A separate platform super-admin handles universities.</td></tr>
+<tr><td>Users edit data after password login</td><td class="ok">Good</td><td>Argon2id hashing, lockout, email OTP for sensitive edits, sessions that expire. Allow deleting your account.</td></tr>
+<tr><td>Emergency numbers set by admin</td><td class="ok">Added</td><td>Per-university numbers managed in the admin panel with two-admin approval, versioning and offline caching. 112 stays locked as the default.</td></tr>
+<tr><td>Emergency numbers set by admin</td><td class="ok">Added</td><td>Each university admin enters its own numbers. Students and volunteers see only their own university numbers, and 112 is always first and cannot be removed. Edits need a second admin to approve, are audit-logged, show a last-verified date, and trigger a 90-day recheck reminder.</td></tr>
+<tr><td>Simple, premium look</td><td class="ok">Applied</td><td>Timeless Elegance palette: white and black base, dark brown for buttons and headings, sand for borders and highlights, a serif for headings, generous spacing, and an automatic dark mode. Red appears only on SOS.</td></tr>
+<tr><td>Ads managed from the admin panel</td><td class="am">Good, with strict rules</td><td>Ad slots, sources, timers and schedules are edited in the panel and saved to the database. The app reads them at load, so no source file is edited and no redeploy is needed. Ads never appear on SOS, radar, chat, report, verification or login screens. Ad changes need second-admin approval.</td></tr>
+<tr><td>Fast repeat request</td><td class="ok">Added</td><td>Same as last time gives one-tap confirm of the previous category and zone. Excluded for Safe walk, which re-confirms location every time.</td></tr>
+<tr><td>Minimal 2 A.M. interface</td><td class="ok">Correct</td><td>One huge Get help button, 6 large categories, a permanent 112 strip, dark and low-glare theme, one-hand use.</td></tr></table>
+
+<h2>2. Flows</h2>
+<h3>Student</h3><div class="flow"><span>Sign in with university email</span><i>&gt;</i><span>Get help</span><i>&gt;</i><span>Pick category</span><i>&gt;</i><span>Confirm zone</span><i>&gt;</i><span>Radar: helpers nearby</span><i>&gt;</i><span>Helper accepts</span><i>&gt;</i><span>Anonymous chat</span><i>&gt;</i><span>Confirm resolved</span><i>&gt;</i><span>Feedback or report</span></div>
+<p class="mu">Fast path: a repeat user can tap Same as last time on the home screen. It shows the previous category and zone for one-tap confirm, then goes straight to the radar. Safe walk always re-asks location. Nothing is sent until the final Find helpers or Send tap, and Cancel stays visible on the radar.</p>
+<h3>Volunteer</h3><div class="flow"><span>Apply</span><i>&gt;</i><span>Upload ID + selfie</span><i>&gt;</i><span>Auto check (roster, OCR, template, face)</span><i>&gt;</i><span>Admin review if unsure</span><i>&gt;</i><span>Approved</span><i>&gt;</i><span>Go on duty</span><i>&gt;</i><span>Ping on radar</span><i>&gt;</i><span>Accept</span><i>&gt;</i><span>Chat</span><i>&gt;</i><span>Student confirms</span><i>&gt;</i><span>Points added</span></div>
+<h3>Report and hold</h3><div class="flow"><span>Student reports helper</span><i>&gt;</i><span>Session closes, helper hidden from radar</span><i>&gt;</i><span>Status: On hold</span><i>&gt;</i><span>Admin reviews evidence</span><i>&gt;</i><span>Unblock, warn, or block</span><i>&gt;</i><span>Helper notified, can appeal</span></div>
+<h3>Helper states</h3><div class="flow"><span>Applied</span><i>&gt;</i><span>Under review</span><i>&gt;</i><span>Approved</span><i>&gt;</i><span>On hold</span><i>&gt;</i><span>Active or Blocked</span><i>&gt;</i><span>Rejected (from review)</span></div>
+
+<h2>3. Wireframes (mobile)</h2>
+<div id="g" class="grid"></div>
+
+<h2>Admin panel and emergency numbers</h2>
+<table><tr><th>Area</th><th>Design</th></tr>
+<tr><td>Emergency numbers per university</td><td>Each university admin sets its own campus security, health centre, counselling and local helpline numbers. 112 is a platform-level default that cannot be removed. Every number has a label, hours and a test button.</td></tr>
+<tr><td>Safe changes</td><td>Any number change needs a second admin to approve, is versioned, and is audit-logged with who and why. Entries are validated for format. The previous version can be restored.</td></tr>
+<tr><td>Delivery to students</td><td>Numbers are served as a signed config and cached on the phone, so they still show offline or when the server is down. If a university has no numbers yet, the app shows 112 only and flags the admin.</td></tr>
+<tr><td>Review queues</td><td>Volunteer verifications, holds, reports and appeals, each with evidence, a timeline, a decision with a required reason, and a notice to the volunteer.</td></tr>
+<tr><td>Roles</td><td>Super-admin (platform and universities only), university admin, verification reviewer, moderator, store manager. Each sees only what its job needs, and only its own university.</td></tr>
+<tr><td>Admin login</td><td>Two-factor required, short sessions, step-up re-authentication for sensitive actions (numbers, ID templates, unblocking, exports), lockout, optional IP allowlist, admins created only by the super-admin.</td></tr>
+<tr><td>Accountability</td><td>Append-only audit log of every view, edit and export. Alerts on bulk viewing, odd hours or new devices. Export of personal data is limited, approved and logged.</td></tr>
+<tr><td>Data handling</td><td>ID images shown masked by default, with a logged click to reveal. Chat content opens only through a reported case. Retention timers are set by the university and enforced by the system.</td></tr>
+<tr><td>Other controls</td><td>Rewards catalogue and stock, points ledger view with anomaly flags, volunteer trust scores, university ID template and roster upload, rate limits, backups and restore tests.</td></tr></table>
+<h2>4. Security at every layer</h2>
+<table><tr><th>Layer</th><th>Controls</th></tr>
+<tr><td>Identity</td><td>University email sign-in (OTP or SSO). Master-roster match. Selfie face-match with liveness check. One account per registration number. Re-verify every semester.</td></tr>
+<tr><td>Verification data</td><td>ID image encrypted, kept only while under review, then deleted. Store extracted fields hashed, with the last 4 digits for display. Template match uses per-university layout, logo, field patterns and barcode.</td></tr>
+<tr><td>Tenant isolation</td><td>University ID on every row, enforced by Postgres row-level security, never only in app code. Separate keys per tenant where possible.</td></tr>
+<tr><td>Auth and access</td><td>Argon2id, rate limits, lockout, short-lived tokens, role-based access (student, volunteer, university admin, super-admin). Admin login needs a second factor.</td></tr>
+<tr><td>Privacy by design</td><td>Pseudonymous handles. Volunteers receive a structured summary only. Chat masking of phone, email and links. No attachments. Coarse location zones, no stored location trail. Chats deleted after 24 to 72 hours unless reported.</td></tr>
+<tr><td>Abuse and fraud</td><td>Safety reports hold instantly. Report anonymity. Points caps and collusion detection. Fake-request detection. Pair limits. Block list. Human moderators.</td></tr>
+<tr><td>Transport and storage</td><td>TLS everywhere, encryption at rest, secrets in a vault, signed upload URLs, dependency scanning, CSP and CSRF protection, input escaping.</td></tr>
+<tr><td>AI layer</td><td>Redact personal data before any model call. Treat user text as untrusted (prompt injection). Rules decide emergencies, the model never does. Test across Hinglish and accents.</td></tr>
+<tr><td>Admin accountability</td><td>Append-only audit log of every admin view and action. Least privilege. Chat opens only through a reported case. Reasons are recorded.</td></tr>
+<tr><td>Emergency data integrity</td><td>Numbers are per-university, validated for format, changed only with two-admin approval, versioned, and cached on the device so SOS works offline. A wrong number is a safety bug, so publish is blocked until a second admin confirms.</td></tr>
+<tr><td>Admin panel hardening</td><td>Mandatory two-factor login, separate admin domain, role-based access, session timeout, optional IP allowlist, monthly access reviews, append-only audit log, export for the university security officer.</td></tr>
+<tr><td>Ads and third-party code</td><td>Sandboxed frames, separate ad domain, content security policy allowlist, two-admin approval, audit log, rollback, kill switch, consent banner, no helper or ID data ever sent to ad networks.</td></tr>
+<tr><td>Safety fallback</td><td>112 and campus numbers always visible. "Not an emergency service" notice. Printed QR cards for outages. No promised response times.</td></tr>
+<tr><td>Compliance</td><td>Consent screens, notice, data deletion, grievance contact. Check India's DPDP Act, including users under 18, with the university's legal team.</td></tr></table>
+
+<h2>5. Ads manager (admin panel)</h2>
+<table><tr><th>Control</th><th>What the admin sets</th></tr>
+<tr><td>Slots</td><td>Placement, on or off, how many ads per page.</td></tr>
+<tr><td>Source</td><td>Google, Meta, direct sponsor (image and link), or custom. Paste ad code or ad IDs.</td></tr>
+<tr><td>Timing</td><td>Display duration, rotation timer, skip-after seconds, limit per user per day.</td></tr>
+<tr><td>Schedule</td><td>Start and end date, active hours, which universities.</td></tr>
+<tr><td>Safety</td><td>Test mode, preview, two-admin approval, version history, one-click rollback, kill switch.</td></tr>
+<tr><td>Reports</td><td>Impressions, clicks, estimated earnings, reward pool balance, points value.</td></tr></table>
+<div class="flow"><span>Admin edits slot</span><i>&gt;</i><span>Preview in test mode</span><i>&gt;</i><span>Submit</span><i>&gt;</i><span>Second admin approves</span><i>&gt;</i><span>Saved as new version in database</span><i>&gt;</i><span>App loads config and shows ad</span></div>
+<table><tr><th>Rule</th><th>Why</th></tr>
+<tr><td>Saving does not edit the source file</td><td>Changes go to the database and the app reads them on load (cached, refreshed every few minutes). Letting a web form rewrite code files would be a serious security hole.</td></tr>
+<tr><td>Allowed placements</td><td>Home bottom while idle, points store, thank-you screen after a request closes.</td></tr>
+<tr><td>Never show ads on</td><td>SOS, radar, chat, report, verification, login, admin. This list is fixed in code and cannot be turned on from the panel.</td></tr>
+<tr><td>Raw ad code is risky</td><td>A stolen admin login could inject a script into every student's app. Ads render in a sandboxed frame on a separate domain, a strict content policy allows only approved ad domains, structured ad IDs are preferred over raw script, and every change is audit-logged.</td></tr>
+<tr><td>Who controls ads</td><td>Recommended: the platform super-admin owns ads and revenue. University admins see reports and approve slots for their campus.</td></tr>
+<tr><td>Consent and age</td><td>Consent banner, non-personalized ads by default, no personal or helper data sent to ad networks, and special handling for users under 18. Check current Google and Meta policies on sensitive content before launch.</td></tr>
+<tr><td>Revenue reality</td><td>One campus earns little from network ads. Direct local sponsors (canteen, bookstore) usually pay better. Fund the reward pool from confirmed earnings only, and cap points so the store never overpromises.</td></tr></table>
+<h2>6. Build plan</h2>
+<div class="cols"><div><h3>Suggested stack</h3><p class="mu">React or Next.js PWA. Node (NestJS) or FastAPI backend. PostgreSQL with PostGIS and row-level security. Redis for realtime and rate limits. WebSockets for chat and radar. Object storage with encryption. A queue for verification jobs (OCR, face match). Separate admin panel on its own domain.</p></div>
+<div><h3>Core tables</h3><p class="mu">universities, users, volunteer_profiles, verifications, requests, matches, messages, reports, holds, appeals, points_ledger, rewards, redemptions, ad_slots, ad_versions, ad_events, reward_pool, audit_logs.</p></div>
+<div><h3>Phases</h3><p class="mu">1) Auth, tenants, roster. 2) Student request, radar, chat. 3) Volunteer apply and verification. 4) Reports, holds, admin panel. 5) Points and store. 6) Security hardening, penetration test, pilot with one hostel.</p></div></div>
+</div>
+<script>
+const S=[
+["Student: sign in",["~University","#Select your university","~College email","#Send one-time code","~We never share your details with helpers"]],
+["Student: home",["!big#Get help","!gSame as last time","~Pick what you need","tile","row:Charger / tech|Essentials","row:Safe walk|Food, water","row:Talk to someone|Language help","!sSOS: call 112 now"]],
+["Student: SOS screen",["!sCall 112 (always first)","t:Your university","~Campus security: set by admin","~Medical centre: set by admin","~Counselling line: set by admin","~Hostel warden: set by admin","~Numbers shown are for your university only"]],
+["Student: quick confirm",["t:Same as last time?","~Tech and hardware","~Block 34 (confirm still here)","row:#Send|!gChange","~Safe walk always asks location again","!gCancel"]],
+["Student: confirm",["t:Tech and hardware","~Where are you?","row:Block 34|Library","row:Main gate|Hostel A","~Add a note (optional)","#Find helpers"]],
+["Student: radar",["radar:2,1","t:3 helpers nearby","~Within 500 m. Names stay hidden.","~Waiting for someone to accept","!gEscalate to security","!gCancel"]],
+["Student: chat",["t:Helper 7F3 (verified student)","~Do not share phone or email","m:Hi, I can bring a charger","m:I am at the gate lobby","~Numbers and links are masked","#Send","!rReport helper"]],
+["Student: feedback",["t:Did this help?","row:1|2|3|4|5","~Tick if something felt wrong:","row:Asked for my details|Felt unsafe","#Submit","!rSubmit safety report"]],
+["Volunteer: apply",["t:Become a helper","~Students only","~1 University and register no.","~2 ID card photo (front)","~3 Live selfie","~4 Rules and consent","#Submit application"]],
+["Volunteer: status",["t:Under review","~Checks: roster, ID text, template, face","~Usually decided within a day","~You will be notified in app","!gWithdraw application"]],
+["Volunteer: on duty",["radar:2,2","t:On duty","~Blurred zones only","row:Points: 120|Trust: 92","#Go off duty","!gStore"]],
+["Volunteer: ping",["t:A student nearby needs help","~Tech and hardware","~About 300 m, Block 34 zone","~Name and message hidden","#Accept","!gDecline"]],
+["Volunteer: points store",["t:Your points: 120","row:Chai coupon|40 pts","row:Water bottle|90 pts","row:Hoodie|400 pts","~Earned only after a student confirms help"]],
+["Admin: dashboard",["t:Review queues","row:Verifications|7","row:Holds|2","row:Reports|3","~Volunteers active: 41","!gAudit log","!gUniversity settings"]],
+["Admin: verify",["t:Volunteer application","~ID photo | extracted text","~Roster match: yes","~Template match: 93%","~Face match: 88%","row:#Approve|!rReject"]],
+["Admin: hold review",["t:Helper 7F3 on hold","~Reason: safety report","~Timeline and reported chat","~Reporter hidden","row:#Unblock|!rBlock","!gWarn and note"]],
+["Admin: emergency numbers",["t:Emergency numbers","~Locked: 112 national (cannot be removed)","row:Campus security|+91 ...","row:Health centre|+91 ...","row:Counselling|+91 ...","~Change needs a second admin to approve","row:#Send test|!gHistory"]],
+["Admin: roles and security",["t:Admins and security","~Roles: super-admin, university admin, reviewer, store manager","~Two-factor: required","~Active sessions and sign-out","~Alerts: odd logins, bulk views","!gAudit log","!gExport request"]],
+["Admin: emergency numbers",["t:Emergency numbers","~Campus security | edit","~Medical centre | edit","~Counselling line | edit","~Hostel warden | edit","~112 is fixed and cannot be removed","~Last verified: date shown, reminder every 90 days","row:#Submit for approval|!gHistory"]],
+["Admin: security and access",["t:Security centre","~Two-factor login: required","~Roles: admin, reviewer, viewer","~Active sessions and sign-out","~Audit log: every view and edit","~Access review every month","row:#Review logs|!gExport"]],
+["Student: after help",["t:Thanks for using NightOwl","~Was your helper good?","row:Yes|No","ad:Small sponsor card","#Done"]],
+["Volunteer: store",["t:Points store","row:Chai coupon|40","row:Hoodie|400","ad:Banner (store only)","~Rewards funded by sponsors"]],
+["Admin: ads manager",["t:Ads","row:Slots live|4","row:Pending approval|1","row:Reward pool|set","!gAdd or edit a slot","!gSchedule and timers","!gReports","!rKill switch: stop all ads"]],
+["Admin: ad slot editor",["t:Slot: store banner","~Source: Google, Meta, sponsor or custom","~Paste ad code or ad IDs","~Ads on this page: 1","~Show for: 8 sec, rotate","~Max per user per day: 5","row:#Preview|!gSubmit"]],
+["Admin: ad schedule",["t:Schedule and timer","~Start and end date","~Active hours","~Universities: choose","~Skip after: 5 sec (store only)","~Test mode: on","~Version history and rollback","#Save for approval"]],
+["Admin: ad revenue",["t:Revenue and rewards","~Impressions and clicks","~Estimated earnings","~Reward pool balance","~Points value: set by admin","~Fraud flags: 0","!gExport report"]],
+["Admin: university setup",["t:University settings","~ID card template","~Master roster upload","~Emergency numbers (admin edits)","~Rewards catalogue","~Admin accounts and roles","#Save"]]];
+const g=document.getElementById('g');
+g.innerHTML=S.map(([t,L])=>`<div class="ph"><h4>${t}</h4><div class="sc">${L.map(l=>{
+if(l.startsWith('radar:')){const n=l.slice(6).split(',');return `<div class="radar"><b style="left:${20+n[0]*10}px;top:30px"></b><b style="right:25px;top:${60+n[1]*10}px"></b></div>`}
+if(l=='tile')return '';
+if(l.startsWith('row:'))return `<div class="row">${l.slice(4).split('|').map(x=>x.startsWith('#')?`<div class="b">${x.slice(1)}</div>`:x.startsWith('!r')?`<div class="r">${x.slice(2)}</div>`:`<div class="g">${x}</div>`).join('')}</div>`;
+if(l.startsWith('!big#'))return `<div class="b big">${l.slice(5)}</div>`;
+if(l.startsWith('ad:'))return `<div class="ad">Sponsored: ${l.slice(3)}</div>`;
+if(l.startsWith('!s'))return `<div class="sos">${l.slice(2)}</div>`;
+if(l.startsWith('!r'))return `<div class="r">${l.slice(2)}</div>`;
+if(l.startsWith('!g'))return `<div class="g">${l.slice(2)}</div>`;
+if(l.startsWith('#'))return `<div class="b">${l.slice(1)}</div>`;
+if(l.startsWith('~'))return `<div class="m">${l.slice(1)}</div>`;
+if(l.startsWith('t:'))return `<div class="t">${l.slice(2)}</div>`;
+if(l.startsWith('m:'))return `<div class="g">${l.slice(2)}</div>`;
+return `<div>${l}</div>`}).join('')}</div></div>`).join('');
+</script></body></html>
